@@ -9,7 +9,7 @@ near-zero fees, so a Rp33.334 share is finally worth collecting digitally.
 
 ## Links
 - Repo: https://github.com/Jeffboyz/fibertagih-fiber
-- Hosted demo (static, same split/hash logic in-browser + live CKB testnet probe): https://jeffboyz.github.io/fibertagih-fiber/?demo=1
+- Hosted demo (static, same split/hash logic in-browser + live CKB testnet probe): https://groovy-reason-7aznt.ship.place/?demo=1 (hosted demo live; GitHub Pages mirror https://jeffboyz.github.io/fibertagih-fiber/?demo=1 pending GitHub build queue)
 
 ## Run
 

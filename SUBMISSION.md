@@ -78,14 +78,12 @@ assistance, reviewed and tested by the author.
 https://github.com/Jeffboyz/fibertagih-fiber
 
 ## Field: Hosted demo / runnable instructions
-https://jeffboyz.github.io/fibertagih-fiber/?demo=1 (static hosted demo) — instruksi jalan lokal (full Node service + Fiber RPC adapter):
+https://groovy-reason-7aznt.ship.place/?demo=1 (hosted demo live; GitHub Pages mirror https://jeffboyz.github.io/fibertagih-fiber/?demo=1 pending GitHub build queue) (static hosted demo) — instruksi jalan lokal (full Node service + Fiber RPC adapter):
 `npm test` (9 tests), `npm run probe` (live CKB tip + Fiber health),
 `npm start` lalu buka http://127.0.0.1:8787
 
 ## Field: Video demonstration
-[ISI SETELAH VIDEO TER-UPLOAD — rekam layar: buat tagihan
-Rp100.000/3 orang → shares tampil → status jujur not_connected →
-demo-settle berlabel simulasi → probe CKB tip live]
+https://github.com/Jeffboyz/fibertagih-fiber/blob/main/demo/fibertagih-demo.mp4 (19s walkthrough: bill Rp100.000/3 -> exact shares -> honest not_connected -> live CKB tip)
 
 ## Field: Roadmap / GTM
 Operator fnn node + funded testnet channel → QRIS-style QR per share
