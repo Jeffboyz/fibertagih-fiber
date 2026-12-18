@@ -1,0 +1,1 @@
+{"description":"Split-bill and invoice checkout for Indonesian micro-merchants on Nervos Fiber Network (testnet).","engines":{"node":">=20"},"name":"fibertagih","private":true,"scripts":{"probe":"node scripts/probe.mjs","start":"node server.mjs","test":"node --test test/core.test.mjs"},"type":"module","version":"0.1.0"}

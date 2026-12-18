@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FiberTagih — Patungan &amp; Tagihan UMKM di Fiber Network</title>
+<style>
+:root{--bg:#0b1220;--card:#131c2e;--line:#24314d;--txt:#e8eef9;--mut:#93a4c3;--acc:#2ee6a8;--warn:#ffb454}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+main{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:34px;margin:0}h1 span{color:var(--acc)}.sub{color:var(--mut);margin:8px 0 20px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0d1626;color:var(--txt);font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+button{background:var(--acc);color:#04241a;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:16px;cursor:pointer;margin-top:16px}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;font-size:13px;margin:0}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
+.pill.ok{color:var(--acc);border-color:var(--acc)}.pill.warn{color:var(--warn);border-color:var(--warn)}
+.share{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--mut);word-break:break-all}
+.bar{height:10px;background:#0d1626;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.note{font-size:13px;color:var(--warn);line-height:1.5}
+</style></head><body><main>
+<h1>Fiber<span>Tagih</span></h1>
+<p class="sub">Patungan &amp; tagihan untuk warung dan UMKM Indonesia: satu tagihan rupiah dipecah jadi
+invoice Fiber per orang — bayar receh tanpa biaya kartu, merchant lihat terkumpul berapa secara real-time.</p>
+<div id="health" class="card">Memeriksa CKB testnet &amp; node Fiber…</div>
+<div class="card"><h2>Buat tagihan patungan</h2>
+<label>Nama merchant</label><input id="merchant" value="Warung Bu Sari">
+<label>Keterangan</label><input id="label" value="Makan siang bertiga">
+<div class="row">
+<div><label>Total (Rp)</label><input id="total" type="number" value="100000" min="1"></div>
+<div><label>Jumlah orang</label><input id="payers" type="number" value="3" min="1" max="50"></div>
+<div><label>Kurs Rp / 1 CKB (konfirmasi manual)</label><input id="rate" type="number" value="16000" min="1"></div>
+</div>
+<button id="create">Buat invoice per orang</button>
+<p class="note" id="honesty"></p></div>
+<div id="bill"></div>
+<script>
+const $=id=>document.getElementById(id), rp=n=>"Rp"+n.toLocaleString("id-ID");
+fetch("/api/health").then(r=>r.json()).then(h=>{
+  const c=h.ckbTestnet,f=h.fiberNode;
+  $("health").innerHTML=`<span class="pill ${c.ok?"ok":"warn"}">CKB Pudge testnet ${c.ok?"LIVE · tip #"+c.tipNumber.toLocaleString()+" · "+c.latencyMs+"ms":"tidak terjangkau"}</span>
+  <span class="pill ${f.connected?"ok":"warn"}">Node Fiber ${f.connected?"terhubung v"+f.version:"belum terhubung ("+f.url+")"}</span>
+  <p class="mono">${c.ok?c.tipHash:""} ${f.connected?"":"— invoice asli (fibt1…) terbit otomatis begitu fnn operator menyala; tanpa node, aplikasi tidak mengarang alamat invoice."}</p>`;
+}).catch(e=>$("health").textContent="Health check gagal: "+e.message);
+let billId=null;
+function render(b){
+  billId=b.id;const p=b.progress;
+  $("honesty").textContent=b.fiberStatus==="live"?"Invoice Fiber asli terbit dari node operator.":
+    "Status jujur: node Fiber belum terhubung, jadi yang terbit adalah invoice intent (payment hash + jumlah shannon) — BUKAN invoice fibt1 dan belum ada pembayaran. Tombol demo di bawah mensimulasikan pelunasan dan ditandai sebagai simulasi.";
+  $("bill").innerHTML=`<div class="card"><h2>${b.merchant} — ${rp(p.paidIdr)} / ${rp(p.totalIdr)} terkumpul (${p.paidCount}/${p.payerCount} orang)</h2>
+  <div class="bar"><i style="width:${p.totalIdr?p.paidIdr/p.totalIdr*100:0}%"></i></div>
+  ${b.intents.map((i,x)=>`<div class="share"><div><b>Orang ${x+1}: ${rp(i.amountIdr)}</b>
+    <span class="pill ${i.status==="Paid"?"ok":""}">${i.status}${i.settlement==="simulated_demo"?" (simulasi)":""}</span>
+    <div class="mono">${i.amountShannon} shannon · hash ${i.paymentHash.slice(0,26)}…<br>${i.fiberInvoiceAddress||"invoice fibt1: menunggu node Fiber"}</div></div>
+    ${i.status==="Open"?`<button class="ghost" onclick="settle('${i.id}')">Demo: tandai lunas (simulasi)</button>`:""}</div>`).join("")}
+  </div>`;
+}
+$("create").onclick=async()=>{
+  const r=await fetch("/api/bills",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({merchant:$("merchant").value,label:$("label").value,totalIdr:+$("total").value,payers:+$("payers").value,idrPerCkb:+$("rate").value})});
+  const b=await r.json(); if(!r.ok){alert(b.error);return} render(b);
+};
+window.settle=async intentId=>{
+  const r=await fetch(`/api/bills/${billId}/demo-settle`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({intentId})});
+  render(await r.json());
+};
+</script></main></body></html>

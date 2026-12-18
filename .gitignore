@@ -1,0 +1,7 @@
+.fnn/
+.fnn-rc2/
+.fnn-node/
+.fnn-node2/
+node_modules/
+*.log
+.env
