@@ -75,10 +75,10 @@ Solo: Jefri Maulana Saleh (Jeffboyz), Indonesia. Built with AI
 assistance, reviewed and tested by the author.
 
 ## Field: Repository link
-[ISI SETELAH REPO PUBLIK LIVE — folder ini, tanpa .env/.fnn]
+https://github.com/Jeffboyz/fibertagih-fiber
 
 ## Field: Hosted demo / runnable instructions
-[ISI SETELAH DEPLOY LIVE] — atau instruksi jalan lokal:
+https://jeffboyz.github.io/fibertagih-fiber/?demo=1 (static hosted demo) — instruksi jalan lokal (full Node service + Fiber RPC adapter):
 `npm test` (9 tests), `npm run probe` (live CKB tip + Fiber health),
 `npm start` lalu buka http://127.0.0.1:8787
 

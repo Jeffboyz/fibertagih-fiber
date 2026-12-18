@@ -7,6 +7,10 @@ Card rails charge ~Rp4.800 + 2,9% per transaction, which kills a
 Rp15.000 lunch split; Fiber payment channels settle off-chain for
 near-zero fees, so a Rp33.334 share is finally worth collecting digitally.
 
+## Links
+- Repo: https://github.com/Jeffboyz/fibertagih-fiber
+- Hosted demo (static, same split/hash logic in-browser + live CKB testnet probe): https://jeffboyz.github.io/fibertagih-fiber/?demo=1
+
 ## Run
 
 ```bash

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FiberTagih — Patungan &amp; Tagihan UMKM di Fiber Network</title>
+<style>
+:root{--bg:#0b1220;--card:#131c2e;--line:#24314d;--txt:#e8eef9;--mut:#93a4c3;--acc:#2ee6a8;--warn:#ffb454}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+main{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:34px;margin:0}h1 span{color:var(--acc)}.sub{color:var(--mut);margin:8px 0 20px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0d1626;color:var(--txt);font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+button{background:var(--acc);color:#04241a;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:16px;cursor:pointer;margin-top:16px}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;font-size:13px;margin:0}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
+.pill.ok{color:var(--acc);border-color:var(--acc)}.pill.warn{color:var(--warn);border-color:var(--warn)}
+.share{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--mut);word-break:break-all}
+.bar{height:10px;background:#0d1626;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.note{font-size:13px;color:var(--warn);line-height:1.5}
+</style></head><body><main>
+<h1>Fiber<span>Tagih</span></h1>
+<p class="sub">Patungan &amp; tagihan untuk warung dan UMKM Indonesia: satu tagihan rupiah dipecah jadi
+invoice Fiber per orang — bayar receh tanpa biaya kartu, merchant lihat terkumpul berapa secara real-time.</p>
+<div id="health" class="card">Memeriksa CKB testnet &amp; node Fiber…</div>
+<div class="card"><h2>Buat tagihan patungan</h2>
+<label>Nama merchant</label><input id="merchant" value="Warung Bu Sari">
+<label>Keterangan</label><input id="label" value="Makan siang bertiga">
+<div class="row">
+<div><label>Total (Rp)</label><input id="total" type="number" value="100000" min="1"></div>
+<div><label>Jumlah orang</label><input id="payers" type="number" value="3" min="1" max="50"></div>
+<div><label>Kurs Rp / 1 CKB (konfirmasi manual)</label><input id="rate" type="number" value="16000" min="1"></div>
+</div>
+<button id="create">Buat invoice per orang</button>
+<p class="note" id="honesty"></p></div>
+<div id="bill"></div>
+<script>
+const $=id=>document.getElementById(id), rp=n=>"Rp"+n.toLocaleString("id-ID");
+// Hosted static demo: same split/hash logic as src/core.mjs, runs in-browser.
+// Full Node service (npm start) adds the Fiber RPC adapter to an operator fnn node.
+async function health(){
+  const t0=performance.now();
+  try{
+    const r=await fetch("https://testnet.ckb.dev/rpc",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"get_tip_header",params:[]})});
+    const j=await r.json(), tip=parseInt(j.result.number,16);
+    $("health").innerHTML=`<span class="pill ok">CKB Pudge testnet LIVE · tip #${tip.toLocaleString()} · ${Math.round(performance.now()-t0)}ms</span>
+    <span class="pill warn">Node Fiber belum terhubung</span>
+    <p class="mono">${j.result.hash} — invoice asli (fibt1…) terbit otomatis begitu fnn operator menyala; tanpa node, aplikasi tidak mengarang alamat invoice.</p>`;
+  }catch(e){$("health").textContent="CKB testnet tidak terjangkau dari browser ini: "+e.message;}
+}
+health();
+let intents=[], total=0;
+async function sha256hex(buf){const h=await crypto.subtle.digest("SHA-256",buf);
+  return "0x"+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+function render(){
+  const paid=intents.filter(i=>i.status==="Paid"), paidIdr=paid.reduce((s,i)=>s+i.amountIdr,0);
+  $("honesty").textContent="Status jujur: node Fiber belum terhubung, jadi yang terbit adalah invoice intent (payment hash + jumlah shannon) — BUKAN invoice fibt1 dan belum ada pembayaran. Tombol demo mensimulasikan pelunasan dan ditandai sebagai simulasi.";
+  $("bill").innerHTML=`<div class="card"><h2>${$("merchant").value} — ${rp(paidIdr)} / ${rp(total)} terkumpul (${paid.length}/${intents.length} orang)</h2>
+  <div class="bar"><i style="width:${total?paidIdr/total*100:0}%"></i></div>
+  ${intents.map((i,x)=>`<div class="share"><div><b>Orang ${x+1}: ${rp(i.amountIdr)}</b>
+    <span class="pill ${i.status==="Paid"?"ok":""}">${i.status}${i.settlement==="simulated_demo"?" (simulasi)":""}</span>
+    <div class="mono">${i.amountShannon} shannon · hash ${i.paymentHash.slice(0,26)}…<br>invoice fibt1: menunggu node Fiber</div></div>
+    ${i.status==="Open"?`<button class="ghost" onclick="settle(${x})">Demo: tandai lunas (simulasi)</button>`:""}</div>`).join("")}</div>`;
+}
+$("create").onclick=async()=>{
+  total=+$("total").value; const n=+$("payers").value, rate=+$("rate").value;
+  if(!Number.isInteger(total)||total<1||total>100000000){alert("totalIdr must be an integer 1..100000000 rupiah");return;}
+  if(!Number.isInteger(n)||n<1||n>50){alert("payers must be an integer 1..50");return;}
+  const base=Math.floor(total/n), rem=total-base*n;
+  intents=[];
+  for(let x=0;x<n;x++){
+    const amountIdr=base+(x<rem?1:0);
+    const pre=new Uint8Array(32); crypto.getRandomValues(pre);
+    intents.push({amountIdr,status:"Open",settlement:null,
+      amountShannon:String(Math.ceil(amountIdr/rate*100000000)),
+      paymentHash:await sha256hex(pre)});
+  }
+  render();
+};
+if(location.search.includes("demo"))setTimeout(async()=>{await $("create").onclick();setTimeout(()=>settle(0),600);},800);
+window.settle=x=>{intents[x].status="Paid";intents[x].settlement="simulated_demo";render();};
+</script></main></body></html>
